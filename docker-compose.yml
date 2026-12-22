@@ -1,0 +1,13 @@
+services:
+  web:
+    build: .
+    container_name: ndfl-portal-web
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+      - ./inbox:/app/inbox
+      - ./archive:/app/archive
+    restart: unless-stopped

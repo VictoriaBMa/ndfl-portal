@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>НДФЛ-помощник</title>
+<style>
+  :root {
+    --bg: #f7f2e9;
+    --card: #fffdf8;
+    --ink: #233227;
+    --muted: #79867c;
+    --accent: #1f6f4a;
+    --accent-dark: #14523a;
+    --accent-soft: #e4efe7;
+    --gold: #c9a03c;
+    --border: #e7dfcf;
+    --shadow: 0 10px 30px rgba(31, 79, 58, .10);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Georgia", "Segoe UI", system-ui, serif;
+    background:
+      radial-gradient(1200px 400px at 80% -10%, #efe6d3 0%, transparent 60%),
+      radial-gradient(900px 300px at 0% 110%, #e8efe6 0%, transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ── Шапка ─────────────────────────────────────────── */
+  header {
+    /* декоративный белый круг справа — фоновым слоем, чтобы не обрезать
+       вылезающего робота (overflow остаётся видимым) */
+    background:
+      radial-gradient(circle 180px at calc(100% - 60px) 20px, rgba(255,255,255,.07) 0 99%, transparent 100%),
+      linear-gradient(120deg, var(--accent-dark) 0%, var(--accent) 62%, #2c8659 100%);
+    color: #fdfbf5;
+    padding: 30px 24px 26px;
+    position: relative;
+  }
+  .header-photo {
+    position: absolute; right: 24px; bottom: -75px;
+    width: 250px; height: 250px;
+    border-radius: 50%; object-fit: cover;
+    border: 4px solid rgba(253, 251, 245, .55);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, .35);
+    z-index: 10;              /* поверх прилипающей навигации */
+    pointer-events: none;     /* не мешает кликам по навигации под ней */
+  }
+  .head-inner { padding-right: 210px; }
+  .head-inner { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; gap: 16px; }
+  .logo-chip {
+    width: 58px; height: 58px; flex: none;
+    background: #fdfbf5; border-radius: 16px;
+    display: grid; place-items: center;
+    box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  }
+  header h1 { margin: 0; font-size: 32px; letter-spacing: .3px; font-weight: 600; font-family: "Georgia", serif; }
+  header p { margin: 6px 0 0; opacity: .85; font-size: 15px; font-family: "Segoe UI", system-ui, sans-serif; }
+
+  /* ── Навигация ─────────────────────────────────────── */
+  nav {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; gap: 8px; flex-wrap: wrap;
+    padding: 12px 24px;
+    background: rgba(253, 251, 245, .92);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner { max-width: 1100px; margin: 0 auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  nav button {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    padding: 9px 16px; border-radius: 999px;
+    cursor: pointer; font-size: 14px;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+    transition: all .15s ease;
+  }
+  nav button:hover { border-color: var(--accent); color: var(--accent-dark); transform: translateY(-1px); }
+  nav button.active { background: var(--accent); border-color: var(--accent); color: #fdfbf5; box-shadow: var(--shadow); }
+  nav button svg { width: 16px; height: 16px; flex: none; }
+
+  /* ── Содержимое ────────────────────────────────────── */
+  main { padding: 26px 24px 60px; max-width: 1100px; margin: 0 auto; }
+  section { display: none; }
+  section.active { display: block; animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  .card h2 { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; font-size: 18px; font-family: "Georgia", serif; color: var(--accent-dark); }
+  .card h2 svg { width: 22px; height: 22px; color: var(--accent); flex: none; }
+  .muted { color: var(--muted); font-size: 13.5px; }
+  ul.nice { margin: 6px 0 0; padding-left: 20px; }
+  ul.nice li { margin: 5px 0; }
+  ul.nice li.done { color: var(--muted); }
+
+  /* приветственная плашка */
+  .hero {
+    max-width: 1100px;
+    margin: 20px auto 14px;
+    padding: 22px 24px;
+    padding-right: 300px;   /* не заезжать под фото робота в шапке */
+    border-radius: var(--radius);
+    background: linear-gradient(115deg, var(--accent-soft), #fdf4e7);
+    border: 1px solid #dbcfc0;
+    box-shadow: var(--shadow);
+  }
+  .hero h2 { margin: 0 0 8px; font-size: 22px; font-family: "Georgia", serif; color: var(--accent-dark); }
+  /* .side-links — ссылки-ярлыки в плашке; убраны по решению пользователя */
+  @media (max-width: 950px) {
+    .hero { padding-right: 24px; min-height: 0; }
+  }
+
+  /* новости */
+  .news-item h3 { margin: 0 0 4px; font-size: 16px; font-family: "Georgia", serif; }
+  .news-item h3 a { color: var(--accent-dark); text-decoration: none; }
+  .news-item h3 a:hover { text-decoration: underline; }
+  .news-date { color: var(--muted); font-size: 12.5px; }
+  .news-summary { margin: 8px 0 0; font-size: 14px; line-height: 1.5; }
+  .news-summary + .news-summary { margin-top: 8px; }
+
+  .day-head {
+    padding: 12px 22px; margin-top: 20px;
+    background: var(--accent-soft); border-color: #cfe0d4;
+  }
+  .day-head h2 { margin: 0; font-size: 16px; font-family: "Georgia", serif; color: var(--accent-dark); display: block; }
+
+  /* чат */
+  #chat-log { height: 380px; overflow-y: auto; padding: 6px 4px; }
+  .msgrow { display: flex; gap: 10px; margin: 10px 0; align-items: flex-end; }
+  .msgrow.user { flex-direction: row-reverse; }
+  .avatar {
+    width: 34px; height: 34px; flex: none; border-radius: 50%;
+    display: grid; place-items: center; color: #fff;
+  }
+  .avatar.bot { background: var(--accent); }
+  .avatar.user { background: var(--gold); }
+  .avatar svg { width: 18px; height: 18px; }
+  .msg {
+    max-width: 76%; padding: 10px 14px; border-radius: 14px;
+    white-space: pre-wrap; font-size: 14px; line-height: 1.45;
+    background: #fff; border: 1px solid var(--border);
+    box-shadow: 0 2px 8px rgba(31,79,58,.06);
+  }
+  .msgrow.user .msg { background: var(--accent-soft); border-color: #cfe0d4; }
+
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .chat-examples { flex-wrap: wrap; margin-top: 8px; }
+  .chat-examples .chip {
+    border: 1px solid var(--border); background: #fff; color: var(--ink);
+    border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px;
+    cursor: pointer; transition: border-color .15s ease, color .15s ease;
+  }
+  .chat-examples .chip:hover { border-color: var(--accent); color: var(--accent-dark); }
+  textarea, input[type=text], input[type=number] {
+    flex: 1; border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 14px; font: inherit; resize: vertical;
+    background: #fff; color: var(--ink);
+  }
+  textarea:focus, input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  button.primary {
+    background: var(--accent); color: #fdfbf5; border: none;
+    border-radius: 999px; padding: 10px 20px; cursor: pointer;
+    font: inherit; font-size: 14px; box-shadow: var(--shadow);
+    transition: transform .12s ease, background .12s ease;
+  }
+  button.primary:hover { background: var(--accent-dark); transform: translateY(-1px); }
+  button.primary:disabled { opacity: .5; cursor: default; transform: none; }
+
+  /* списки файлов */
+  ul.filelist { list-style: none; padding: 0; margin: 8px 0 0; }
+  ul.filelist li {
+    padding: 10px 6px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    font-size: 14px;
+  }
+  ul.filelist li:last-child { border-bottom: none; }
+  .status-pill { font-size: 12px; border-radius: 999px; padding: 3px 10px; background: var(--accent-soft); color: var(--accent-dark); }
+
+  /* видеолекции */
+  .video-frame {
+    position: relative; max-width: 860px; aspect-ratio: 16 / 9;
+    border-radius: 14px; overflow: hidden;
+    border: 1px solid var(--border); box-shadow: var(--shadow);
+    background: #000;
+  }
+  .video-frame iframe,
+  .video-frame video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .video-frame video { object-fit: contain; background: #000; }
+  .video-links { margin: 10px 0 0; font-size: 13.5px; }
+  .video-links a { color: var(--accent-dark); }
+  details.transcript-box { margin-top: 4px; }
+  details.transcript-box summary {
+    cursor: pointer; user-select: none; list-style: none;
+    padding: 10px 16px; border-radius: 12px;
+    background: var(--accent-soft); border: 1px solid #cfe0d4;
+    color: var(--accent-dark); font-size: 14px;
+    transition: background .15s ease;
+  }
+  details.transcript-box summary::-webkit-details-marker { display: none; }
+  details.transcript-box summary::before { content: "▸ "; }
+  details.transcript-box[open] summary::before { content: "▾ "; }
+  details.transcript-box summary:hover { background: #d8e7dc; }
+  details.transcript-box[open] summary { border-radius: 12px 12px 0 0; }
+  .transcript {
+    max-height: 340px; overflow-y: auto;
+    padding: 12px 16px; border: 1px solid #cfe0d4; border-radius: 0 0 12px 12px;
+    font-size: 14px; line-height: 1.55; background: #fff;
+  }
+  .transcript p { margin: 0 0 5px; }
+  .transcript .ts { color: var(--muted); font-size: 12.5px; margin-right: 6px; }
+
+  footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 14px; font-family: "Segoe UI", system-ui, sans-serif; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-inner">
+    <div class="logo-chip">
+      <!-- логотип: росток в документе -->
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#1f6f4a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <path d="M14 2v6h6"/>
+        <path d="M12 18c0-3 2-5 5-5 0 3-2 5-5 5z"/>
+        <path d="M12 18c0-3-2-5-5-5 0 3 2 5 5 5z"/>
+      </svg>
+    </div>
+    <div>
+      <h1>НДФЛ-помощник</h1>
+      <p>Понятный налоговый портал: новости, расчёты, разбор статей НК РФ</p>
+    </div>
+  </div>
+  <img src="/assets/robot.webp" alt="робот-помощник" class="header-photo">
+</header>
+
+<div class="hero">
+  <h2>👋 Добро пожаловать!</h2>
+  <p style="margin:0; font-size:14.5px; max-width: 700px;">Здесь собраны свежие новости по НДФЛ, содержание видеолекций и пошаговые инструкции. Новости обновляются ежедневно в автоматическом режиме</p>
+</div>
+
+<nav><div class="nav-inner">
+  <button data-tab="news" class="active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V9"/><path d="M18 14h-8M15 18h-5M10 6h8M10 10h8"/></svg>
+    Лента новостей
+  </button>
+  <button data-tab="transcribe">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16" fill="currentColor" stroke="none"/></svg>
+    Содержание видеолекций
+  </button>
+  <button data-tab="chat">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 8.6 8.6 0 0 1-3.6-.8L3 21l1.9-5.2A8.2 8.2 0 0 1 4 11.5 8.4 8.4 0 0 1 12.5 3 8.4 8.4 0 0 1 21 11.5z"/></svg>
+    Определение ставки и расчёт налога
+  </button>
+</div></nav>
+
+<main>
+
+  <section id="tab-news" class="active">
+    <div id="news-list"></div>
+  </section>
+
+  <section id="tab-transcribe">
+    <div class="card">
+      <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16" fill="currentColor" stroke="none"/></svg>Содержание видеолекций</h2>
+      <div class="video-frame">
+        <iframe src="https://dzen.ru/embed/vatH_qP-8UBs?autoplay=0&amp;service=ya-video&amp;from=yavideo" frameborder="0" scrolling="no" allowfullscreen allow="autoplay; fullscreen; accelerometer; gyroscope; picture-in-picture; encrypted-media" title="Что такое НДФЛ"></iframe>
+      </div>
+      <p class="muted" style="margin:10px 0 0;">«Что такое НДФЛ» · канал «Налогия» · Дзен · 4&nbsp;мин 13&nbsp;сек</p>
+      <p class="video-links">Смотреть без перехода — плеер выше. Ссылка на запись:
+        <a href="https://ya.ru/video/preview/15532863140975512267" target="_blank" rel="noopener">ya.ru/video/preview/15532863140975512267</a> ·
+        <a href="https://dzen.ru/video/watch/607e867bf20770713f2a7336" target="_blank" rel="noopener">открыть на Дзене</a>
+      </p>
+    </div>
+
+    <div class="card">
+      <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Транскрибация видео</h2>
+      <details class="transcript-box">
+        <summary>Показать транскрибацию (≈4 минуты речи, автраспознавание)</summary>
+        <div class="transcript">
+          <p><span class="ts">[00:00]</span>Что такое НДФЛ?</p>
+          <p><span class="ts">[00:12]</span>Из этого видео вы узнаете, что такое НДФЛ, кто его платит,</p>
+          <p><span class="ts">[00:16]</span>а когда можно не платить, как рассчитывается и как</p>
+          <p><span class="ts">[00:19]</span>можно уменьшить сумму НДФЛ к уплате.</p>
+          <p><span class="ts">[00:23]</span>НДФЛ — это налог на доходы физических лиц, иначе он называется подоходным налогом.</p>
+          <p><span class="ts">[00:27]</span>Этот налог платят все физические лица по разной ставке.</p>
+          <p><span class="ts">[00:31]</span>Для резидентов ставка меньше, нерезиденты платят больше; ставка также зависит от вида дохода.</p>
+          <p><span class="ts">[00:37]</span>Резидент — это тот, кто проживает на территории России более 180 дней в году.</p>
+          <p><span class="ts">[00:44]</span>Гражданство на налоговый статус — резидент или нет, — не влияет.</p>
+          <p><span class="ts">[00:48]</span>От статуса резидента или нет зависит то, с каких доходов нужно платить НДФЛ и какими будут ставки для расчёта налога.</p>
+          <p><span class="ts">[00:55]</span>Также от статуса зависит возможность получения налогового вычета.</p>
+          <p><span class="ts">[00:59]</span>Вот несколько примеров, когда вы обязаны заплатить НДФЛ.</p>
+          <p><span class="ts">[01:04]</span>Если вы продали своё имущество или сдаёте его в аренду; если вы получили доходы из-за рубежа; если вы выиграли в конкурсах, лотереях, казино; если вы получали иные доходы.</p>
+          <p><span class="ts">[01:18]</span>Когда вы работаете и получаете только зарплату, налог с вашего дохода удерживает работодатель.</p>
+          <p><span class="ts">[01:24]</span>Есть некоторые исключения, когда платить НДФЛ с дохода не надо.</p>
+          <p><span class="ts">[01:28]</span>Эти случаи указаны в Налоговом кодексе.</p>
+          <p><span class="ts">[01:30]</span>Например, не надо платить налог с государственных пособий, пенсий, доходов, полученных по наследству, и в других случаях.</p>
+          <p><span class="ts">[01:40]</span>Ставки налога.</p>
+          <p><span class="ts">[01:41]</span>Основная ставка на большинство доходов резидентов — 13%, но с 2021 года введена прогрессивная ставка подоходного налога в размере 15%.</p>
+          <p><span class="ts">[01:50]</span>Повышенная ставка применяется, только если годовой доход превысил 5 млн рублей.</p>
+          <p><span class="ts">[01:55]</span>При этом налог по ставке 15% рассчитывается только с суммы превышения: то есть весь доход до 5 млн умножается на 13%, а всё, что выше, — на 15%.</p>
+          <p><span class="ts">[02:04]</span>Также есть и другие ставки: например, выигрыши в конкурсах и лотереях, проводимые организаторами в рекламных целях, облагаются налогом по ставке 35%, а доходы, полученные нерезидентами, кроме дивидендов, — по ставке 30%.</p>
+          <p><span class="ts">[02:21]</span>Налоговый вычет — это возможность уменьшить сумму, с которой рассчитывается налог к уплате.</p>
+          <p><span class="ts">[02:25]</span>С помощью налогового вычета вы можете или вернуть часть денег, или заплатить по факту меньше налога.</p>
+          <p><span class="ts">[02:31]</span>Чаще всего оформляют следующие вычеты.</p>
+          <p><span class="ts">[02:36]</span>Имущественный налоговый вычет. Он делится на две категории: налоговый вычет на покупку жилья и на продажу имущества.</p>
+          <p><span class="ts">[02:45]</span>Социальный налоговый вычет. В этой категории несколько видов: среди них — за обучение, лечение, благотворительность, страхование и другие.</p>
+          <p><span class="ts">[02:53]</span>Стандартные налоговые вычеты. Данный вычет подразделяется на две категории: на самого работника и на детей.</p>
+          <p><span class="ts">[02:57]</span>Инвестиционный налоговый вычет позволяет вернуть определённую сумму по брокерскому счёту.</p>
+          <p><span class="ts">[03:05]</span>Сумма возврата зависит от лимита вычета: вернуть вы сможете 13% от лимита, если не указано иное условие.</p>
+          <p><span class="ts">[03:11]</span>У каждого вычета этот лимит имеет разное ограничение.</p>
+          <p><span class="ts">[03:19]</span>Как оформить налоговый вычет по НДФЛ?</p>
+          <p><span class="ts">[03:25]</span>Оформить налоговый вычет вы сможете через налоговую инспекцию, через работодателя, через наш сервис «Налогия».</p>
+          <p><span class="ts">[03:33]</span>В описании под этим видео вы найдёте актуальный бланк декларации на текущий год, список документов, необходимых для получения налогового вычета, ссылку на калькулятор для расчёта суммы вычета и ссылку на подробную статью.</p>
+          <p><span class="ts">[03:51]</span>В ней мы разбираем частые случаи, с которыми сталкиваются наши клиенты.</p>
+          <p><span class="ts">[03:55]</span>Подписывайтесь на наш канал, жмите колокольчик и оставайтесь в курсе событий.</p>
+          <p><span class="ts">[04:00]</span>Берегите свои финансы и приумножайте доходы.</p>
+          <p><span class="ts">[04:03]</span>Если налоговый вычет — то «Налогия».</p>
+        </div>
+      </details>
+      <p class="muted" style="margin:10px 0 0;">Транскрибация получена автоматическим распознаванием речи — возможны небольшие неточности в отдельных словах.</p>
+    </div>
+
+    <div class="card">
+      <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Краткое содержание</h2>
+      <ul class="nice">
+        <li><b>НДФЛ</b> (подоходный налог) — налог на доходы физических лиц. Ставка зависит от налогового статуса (резидент / нерезидент) и вида дохода; гражданство роли не играет.</li>
+        <li><b>Когда платят:</b> при продаже или сдаче имущества в аренду, доходах из-за рубежа, выигрышах в конкурсах и лотереях. С зарплаты налог удерживает работодатель. Не облагаются госпособия, наследство и другие доходы из перечня Налогового кодекса.</li>
+        <li><b>Ставки (на момент записи):</b> 13% — основная; 15% — с части годового дохода свыше 5 млн ₽ (введена с 2021); 35% — рекламные выигрыши; 30% — доходы нерезидентов (кроме дивидендов).</li>
+        <li><b>Налоговый вычет</b> уменьшает сумму, с которой считается налог: имущественный (покупка жилья и продажа имущества), социальный (обучение, лечение, страхование, благотворительность), стандартный (на работника и на детей), инвестиционный (возврат 13% от лимита по брокерскому счёту).</li>
+        <li><b>Оформление вычета:</b> через налоговую инспекцию, работодателя или сервис «Налогия».</li>
+      </ul>
+      <p class="muted" style="margin:10px 0 0;">Обратите внимание: ролик записан до 2025 года — действующая с 2025 г. пятиступенчатая шкала НДФЛ (13–22%) в нём не описана.</p>
+    </div>
+
+    <div class="card">
+      <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16" fill="currentColor" stroke="none"/></svg>Видео ФНС: программа «Декларация» (3-НДФЛ)</h2>
+      <div class="video-frame">
+        <video controls preload="metadata" poster="/assets/fns-poster.jpg" src="https://data.nalog.ru/files/decl2022/Decl3ndfl.mp4" title="Программа «Декларация» ФНС"></video>
+      </div>
+      <p class="muted" style="margin:10px 0 0;">«Декларация» · ФНС России · 10 мин 56 с · официальный ролик nalog.gov.ru</p>
+      <p class="video-links">Источник: <a href="https://www.nalog.gov.ru/rn77/program/5961249/" target="_blank" rel="noopener">nalog.gov.ru/rn77/program/5961249</a> ·
+        <a href="https://data.nalog.ru/files/decl2022/Decl3ndfl.mp4" target="_blank" rel="noopener">прямая ссылка на mp4</a></p>
+    </div>
+
+    <div class="card">
+      <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Транскрибация видео (ФНС)</h2>
+      <details class="transcript-box">
+        <summary>Показать транскрибацию (≈11 минут речи, автраспознавание)</summary>
+        <div class="transcript">
+          <p><span class="ts">[00:03]</span>Для подготовки декларации вы можете установить с портала федеральной налоговой службы</p>
+          <p><span class="ts">[00:08]</span>налог.gov.ru компьютерную программу декларация. Она позволяет физическим лицам после</p>
+          <p><span class="ts">[00:15]</span>ведения исходных данных автоматически производить все необходимые расчеты и</p>
+          <p><span class="ts">[00:20]</span>формировать налоговые декларации по форме 3-NDFL для предоставления в налоговый орган.</p>
+          <p><span class="ts">[00:26]</span>Чтобы найти программное обеспечение, перейдите с главной страницей в раздел</p>
+          <p><span class="ts">[00:30]</span>физической лица и на боковой панели программное обеспечение нажмите на кнопку декларация.</p>
+          <p><span class="ts">[00:36]</span>Откройте страница программы декларации, на которой располагается описание, программа</p>
+          <p><span class="ts">[00:42]</span>и инструкция по установке. Загрузите программу установки на жесткий диск компьютера и запустите</p>
+          <p><span class="ts">[00:49]</span>под учетной записью администратора, следуя инструкциям. На откладке задания условий</p>
+          <p><span class="ts">[00:57]</span>выберите тип декларации. При изменении типа декларации нажмите на кнопку сменить тип. Выберите</p>
+          <p><span class="ts">[01:04]</span>номер инспекции, в которой вы состоите на учете. Номер корректировки укажите ноль. Если за этот</p>
+          <p><span class="ts">[01:11]</span>год, вы подаете декларацию впервые. Если уточняете поданную декларацию,</p>
+          <p><span class="ts">[01:16]</span>введите порядковый номер уточнения. Поле АКТМО заполняется при необходимости</p>
+          <p><span class="ts">[01:22]</span>уплатить налоги и отчитаться о доходах. Если цель заполнения декларации заключается в получении</p>
+          <p><span class="ts">[01:28]</span>налогового вычета, ОКТМО указывать необязательно. Узнать ОКТМО можно на сайте</p>
+          <p><span class="ts">[01:34]</span>fiasnallog.ru Подраздели признак налого плательщика укажите, что вы физическое лицо или отметите</p>
+          <p><span class="ts">[01:42]</span>другой признак. Выберите, какие у вас были доходы за прошлый год и кто будет</p>
+          <p><span class="ts">[01:48]</span>предоставлять декларацию в налоговый орган, лично вы или представитель на основании</p>
+          <p><span class="ts">[01:53]</span>подтверждающего документа. На вкладке сведения о декларанте введите фамилию и</p>
+          <p><span class="ts">[01:59]</span>имя отчества при наличии последнего. ИНН, дату рождения, данные о гражданстве и</p>
+          <p><span class="ts">[02:06]</span>сведения о документе удостоверяющем личность. Свой ИНН вы можете узнать на сайте</p>
+          <p><span class="ts">[02:12]</span>налог ВОВ.РУ, переедя в раздел все сервисы. Подраздел сведения ОКТМО и далее кликнув</p>
+          <p><span class="ts">[02:19]</span>на сведение ОКТМО физического лица. Контактный телефон указывать необязательно, но он может</p>
+          <p><span class="ts">[02:26]</span>понадобиться при осуществлении камеральной проверки вашей декларации сотрудникам</p>
+          <p><span class="ts">[02:31]</span>налогового органа. На вкладке доходы полученные ВРФ при заполнении доходов</p>
+          <p><span class="ts">[02:36]</span>добавьте сначала источник выплат, то есть данные о компаниях и индивидуальных предпринимателях,</p>
+          <p><span class="ts">[02:42]</span>у которых вы получали доходы. Эти данные можно посмотреть в разделе 1 справки по форме</p>
+          <p><span class="ts">[02:48]</span>ДВАНДФЭЛ. Данную справку вы можете получить у работодателя. Если физическое лицо является</p>
+          <p><span class="ts">[02:56]</span>налоговым резидентом Российской Федерации, то большинство его доходов будет облагаться по</p>
+          <p><span class="ts">[03:01]</span>налоговой ставке в размере 13%. К таким доходам относится, например, заработная плата в</p>
+          <p><span class="ts">[03:07]</span>изнаграждении полгражданской правовым договором. Доходы от продажи и мушества,</p>
+          <p><span class="ts">[03:12]</span>а также некоторые иные доходы. Если размер дохода полученного в течение года превышает</p>
+          <p><span class="ts">[03:18]</span>сумму 5 миллионов рублей, то сумма такого превышения будет облагаться по ставке 15%.</p>
+          <p><span class="ts">[03:23]</span>Под кнопкой вопроса объединены иные ставки по таким доходам как стоимость</p>
+          <p><span class="ts">[03:30]</span>выигрышей и призов в конкурсах, проводимых в целях рекламы, суммы материальной выгоды</p>
+          <p><span class="ts">[03:35]</span>за пользование с заемными средствами и так далее. Если на первой вкладке было отмечено,</p>
+          <p><span class="ts">[03:41]</span>что физическое лицо не является налоговым резидентом Российской Федерации, процентные</p>
+          <p><span class="ts">[03:46]</span>ставки будут отличаться, они будут составлять 13%, 15% или 30%. После выбора налоговой</p>
+          <p><span class="ts">[03:54]</span>ставки необходимо указать информации о доходах, примеру, заработая плата, отпускные или премии.</p>
+          <p><span class="ts">[04:01]</span>При внесении сведений о доходе требуется перенести данные и справки по форме 2NDFL и указать</p>
+          <p><span class="ts">[04:08]</span>соответствующий код дохода, и его сумму и месяц получения. При внесении сведений о доходах не</p>
+          <p><span class="ts">[04:15]</span>забудьте указать сумму удерженного налога. Ее нужно перенести из-за раздела 5 справки</p>
+          <p><span class="ts">[04:21]</span>от доходов по форме 2NDFL, из-за раздела 4 справки перенесите стандартной, социальной или</p>
+          <p><span class="ts">[04:28]</span>имущественной налоговой вычиты, предоставленной налоговым агентам. Если в налоговом году у вас</p>
+          <p><span class="ts">[04:34]</span>были иные доходы, например, от продажи имущества, квартиры, машины или земельного участка,</p>
+          <p><span class="ts">[04:39]</span>сдачу в аренду жил площади и прочее, введите дополнительный источник выплат. Доходы</p>
+          <p><span class="ts">[04:45]</span>в иностранной валюте или от предпринимательской деятельности водятся точно таким</p>
+          <p><span class="ts">[04:50]</span>же способом, как и на вкладке доходы полученной ВРФ. Во вкладке вычиты вводятся информация</p>
+          <p><span class="ts">[04:57]</span>по всем видам вычитов, имущественным, на приобретении, социальным, стандартным,</p>
+          <p><span class="ts">[05:02]</span>инвестиционным. На последней вкладке также указывается информация по убыткам прошлых</p>
+          <p><span class="ts">[05:07]</span>лет и по операциям с ценными бумагами. Для указания имущественного вычита</p>
+          <p><span class="ts">[05:14]</span>добавьте сведения об объекте. Сперва выберите способ приобретения, договор купли</p>
+          <p><span class="ts">[05:19]</span>продажи или инвестирования. В графе наименование объекта выберите интересующее вас значение</p>
+          <p><span class="ts">[05:25]</span>списка, квартира, жилой дом, комната и так далее. Если в предыдущей строке вы выбрали жилой дом,</p>
+          <p><span class="ts">[05:32]</span>то станет доступной для заполнения графа способ приобретения дома, где потребуется</p>
+          <p><span class="ts">[05:38]</span>выбрать одно из значений – приобретение или новое строительство жилого дома.</p>
+          <p><span class="ts">[05:44]</span>Признаки налога плательщика укажите верный статус из предложенного списка. Графа</p>
+          <p><span class="ts">[05:50]</span>«код номер объекта» заполняется значениями кодастровый номер или номер отсутствует.</p>
+          <p><span class="ts">[05:55]</span>Если объект имеет кодастровый номер, то его необходимо вести в графе номер объекта.</p>
+          <p><span class="ts">[06:02]</span>В окне места нахождения укажите населенный пункт,</p>
+          <p><span class="ts">[06:05]</span>в котором располагается объект недвижимости. Если способом приобретения жилого дома,</p>
+          <p><span class="ts">[06:11]</span>квартира или комнаты был выбран договор купли-продажи, то станет доступна для</p>
+          <p><span class="ts">[06:16]</span>заполнения окно дата регистрации правособственности на жилой дом, квартиру или комнату.</p>
+          <p><span class="ts">[06:21]</span>Если при том же способе приобретения в графе наименование объекта был выбран один из</p>
+          <p><span class="ts">[06:27]</span>пунктов о земельном участке, для заполнения станет доступна два окна.</p>
+          <p><span class="ts">[06:32]</span>Дата регистрации правособственности на жилой дом, квартиру или комнату и дата</p>
+          <p><span class="ts">[06:38]</span>регистрации правособственности на земельный участок.</p>
+          <p><span class="ts">[06:42]</span>Если способом приобретения жилого дома, квартиры или комнаты</p>
+          <p><span class="ts">[06:47]</span>было выбрано инвестирование, то станет доступно для заполнения окно,</p>
+          <p><span class="ts">[06:51]</span>дата, акта о передаче квартиры, комнаты или доли в них.</p>
+          <p><span class="ts">[06:55]</span>В графе стоимость объекта укажите стоимость приобретенного</p>
+          <p><span class="ts">[06:59]</span>недвижимого имущества. Если объект был построен с привлечением</p>
+          <p><span class="ts">[07:04]</span>кредитных средств, укажите процент по кредитам за все годы в соответствующей графе.</p>
+          <p><span class="ts">[07:09]</span>Если вы являетесь пенсионером, укажите это при заполнении информации об объекте.</p>
+          <p><span class="ts">[07:15]</span>По завершению заполнения данных об объекте, нажмите кнопку «Да».</p>
+          <p><span class="ts">[07:19]</span>Строки вычет за предыдущие годы заполняется, если вы заявляли имущественный вычет</p>
+          <p><span class="ts">[07:26]</span>предыдущих налоговых периодов и ваших доходов не хватило до предоставления</p>
+          <p><span class="ts">[07:31]</span>вычета в полном объеме. Размер вычета за предыдущие годы берется из декларации предыдущих лет.</p>
+          <p><span class="ts">[07:38]</span>Поля вычет, предоставленный в упрощенном порядке, и налог возвращенный в упрощенном порядке</p>
+          <p><span class="ts">[07:45]</span>заполняется в случае, если в 2022 году приобретении имущества через банк вы запросили</p>
+          <p><span class="ts">[07:51]</span>имущественный вычет в упрощенном порядке. Социальные налоговые вычеты предоставляются,</p>
+          <p><span class="ts">[07:57]</span>если вы занимались благотворительностью, лечились, обучались, оплачивали обучение детей.</p>
+          <p><span class="ts">[08:03]</span>Да данным налогам и вычетам также относятся не государственное пенсионное обеспечение или</p>
+          <p><span class="ts">[08:09]</span>добровольное страхование. Видите общие суммы на основании первичных документов,</p>
+          <p><span class="ts">[08:14]</span>чеков и договоров. Сумма расходов на обучение за каждого ребенка вводится отдельно,</p>
+          <p><span class="ts">[08:19]</span>одной строкой. Данные о стандартных вычетах необходимо вносить в программу только в</p>
+          <p><span class="ts">[08:31]</span>том случае, если работодатель не предоставил их вам в налоговом периоде, либо предоставил их в</p>
+          <p><span class="ts">[08:37]</span>меньшем объеме, чем предусмотрено законодательство. В таком случае внесите все необходимые данные</p>
+          <p><span class="ts">[08:44]</span>на вкладке стандартных вычетов, и программа пересчитает их. Для расчета стандартных вычетов</p>
+          <p><span class="ts">[08:50]</span>по итогам предпринимательской деятельности данные о доходах и расходах потребуется</p>
+          <p><span class="ts">[08:55]</span>внести помесячно. После заполнения всех требуемых полей программа посчитает сумма налога к</p>
+          <p><span class="ts">[09:02]</span>возврату и перенесет вас на вкладку возврат налога, где необходимо заполнить поля «БИК»</p>
+          <p><span class="ts">[09:07]</span>вид счета и внести свой номер расчетного счета. Все поля заполнены, теперь вы можете проверить</p>
+          <p><span class="ts">[09:14]</span>свою декларацию, посмотреть ее, распечатать, нажав кнопку «Печать» и передать налоговую</p>
+          <p><span class="ts">[09:19]</span>инспекцию. Если вы планируете отправлять декларацию в электронном виде или через</p>
+          <p><span class="ts">[09:33]</span>портал госуслуг, то выгрузите ее в формате XML, нажав на кнопку «Файл XML». Сохраните</p>
+          <p><span class="ts">[09:40]</span>декларацию на случай если вы что-то забыли указать или ошиблись при воде данных. Для</p>
+          <p><span class="ts">[09:46]</span>этого в верхнем меню необходимо нажать кнопку «Файл» и выбрать в раскрывающемся под меню кнопку</p>
+          <p><span class="ts">[09:51]</span>«Сохранить» или нажав на иконку «Сохранить» в виде дискеты. Если у вас возникнут</p>
+          <p><span class="ts">[09:57]</span>вопросы по работе с программой, обращайтесь на горячую линию декларация по ссылке указанной</p>
+          <p><span class="ts">[10:03]</span>на экране и вам оперативно ответят. Данная ссылка также указана в нотации к программе на странице</p>
+          <p><span class="ts">[10:09]</span>декларация. При переходе по данной ссылке откроется страница обратной связи. В поле</p>
+          <p><span class="ts">[10:15]</span>программное обеспечение необходимо выбрать из списка, строку, программа подготовки</p>
+          <p><span class="ts">[10:20]</span>налоговой декларации о доходах физических лиц, форма тренда «Файл». Ввести номер версии</p>
+          <p><span class="ts">[10:27]</span>программного обеспечения, описать проблему или задать интересующий вас вопрос. Обозначить,</p>
+          <p><span class="ts">[10:33]</span>когда в первый раз появилась проблема, указать фамилию, имя, отчество, заполняющего декларацию.</p>
+          <p><span class="ts">[10:39]</span>Ввести адрес электронной почты, на которую придет ответ от службы поддержки программы,</p>
+          <p><span class="ts">[10:44]</span>и приложить файл с ошибкой или вопросом по интересующему подразделу, если есть необходимость.</p>
+          <p><span class="ts">[10:50]</span>Как видите, программа декларация простая и очень полезная.</p>
+        </div>
+      </details>
+      <p class="muted" style="margin:10px 0 0;">Транскрибация получена автоматическим распознаванием речи — возможны небольшие неточности в отдельных словах.</p>
+    </div>
+
+    <div class="card">
+      <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Краткое содержание: программа «Декларация»</h2>
+      <ul class="nice">
+        <li><b>О программе:</b> «Декларация» скачивается с сайта ФНС (nalog.gov.ru → Физические лица → Программное обеспечение → Декларация). Она сама выполняет расчёты и формирует декларацию 3-НДФЛ.</li>
+        <li><b>Общие условия:</b> тип декларации, номер инспекции, номер корректировки (0 — если впервые), ОКТМО (обязателен при уплате налога, для вычета — нет), сведения о декларанте (ФИО, ИНН, паспорт).</li>
+        <li><b>Доходы в РФ:</b> источники выплат берутся из справки 2-НДФЛ. Ставки: резидентам — 13% (в ролике: 15% с превышения 5 млн ₽); иные ставки — по выигрышам в рекламных конкурсах, матвыгоде от экономии на процентах; нерезидентам — 13%, 15% или 30%.</li>
+        <li><b>Прочие доходы:</b> продажа имущества, аренда и т.п. вводятся дополнительными источниками; доходы в валюте и от предпринимательства — тем же способом.</li>
+        <li><b>Вычеты:</b> имущественные (объект, способ приобретения, кадастровый номер, даты, стоимость, проценты по кредиту, статус пенсионера), социальные (лечение, обучение, благотворительность), стандартные — если работодатель их не предоставил.</li>
+        <li><b>Финал:</b> программа считает налог к возврату → вкладка «Возврат налога» (БИК, вид счёта, номер счёта) → печать декларации или выгрузка XML (отправка в электронном виде) → файл декларации стоит сохранить.</li>
+        <li><b>Поддержка:</b> «горячая линия» программы через страницу обратной связи на сайте ФНС.</li>
+      </ul>
+      <p class="muted" style="margin:10px 0 0;">Обратите внимание: ролик описывает шкалу 13%/15% (порог 5 млн ₽) — по редакциям НК до 2025 года. Действующая с 2025 г. пятиступенчатая шкала 13–22% в нём не отражена; актуальные правила смотрит бот «Определи ставку НДФЛ» на соседней вкладке.</p>
+    </div>
+
+    <div class="card">
+      <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>Очередь обработки</h2>
+      <ul class="filelist" id="tr-list"></ul>
+    </div>
+  </section>
+
+  <section id="tab-chat">
+    <div class="card">
+      <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 8.6 8.6 0 0 1-3.6-.8L3 21l1.9-5.2A8.2 8.2 0 0 1 4 11.5 8.4 8.4 0 0 1 21 11.5z"/></svg>Определи, облагается или нет доход НДФЛ</h2>
+      <p class="muted" style="margin:0 0 8px;">Бот ищет ваш доход в перечнях статьи 217 НК РФ (перечень доходов, не облагаемых НДФЛ). Нашёл — доход не облагается; не нашёл — статья проанализирована, дохода в списках нет, значит он облагается НДФЛ, а ставку определит следующий чат-бот.</p>
+      <div id="chat-log-217"></div>
+      <div class="row chat-examples" data-examples="217">
+        <button class="chip" data-q="облагается ли пенсия НДФЛ">пенсия</button>
+        <button class="chip" data-q="облагается ли стипендия НДФЛ">стипендия</button>
+        <button class="chip" data-q="облагаются ли алименты НДФЛ">алименты</button>
+        <button class="chip" data-q="получила подарок от родственника — облагается ли НДФЛ">подарок родни</button>
+        <button class="chip" data-q="продал квартиру — облагается ли доход НДФЛ">продажа квартиры</button>
+      </div>
+      <div class="row">
+        <textarea id="chat-input-217" rows="2" placeholder="Опишите доход: облагается ли … / нужно ли платить налог с …"></textarea>
+        <button class="primary" id="chat-send-217">Отправить</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v4m6.4-1.4-2.8 2.8M20 12h-4m1.8 6.4-2.8-2.8M12 22v-4m-6.4 1.4 2.8-2.8M4 12h4M3.6 5.4l2.8 2.8"/></svg>Определи ставку НДФЛ</h2>
+      <p class="muted" style="margin:0 0 8px;">Бот 2 определяет ставку по ст. 210 и 224 НК РФ: проверяет статус (иноагент → 30%, нерезидент → отдельные правила), спецставки (35% и 9%) и распределяет доход по корзинам А (13–22%), Б (13–15%, порог 2,4 млн), В (13–15%, порог 5 млн). Опишите доход и укажите: резидент ли вы и годовой доход в своей категории.</p>
+      <div id="chat-log-rates"></div>
+      <div class="row chat-examples" data-examples="rates">
+        <button class="chip" data-q="Резидент РФ, зарплата 300 000 рублей в месяц. Какая ставка НДФЛ?">зарплата 300 тыс./мес</button>
+        <button class="chip" data-q="Гражданин Беларуси работает в РФ по трудовому договору, резидентом ещё не стал. Ставка НДФЛ?">гражданин Беларуси</button>
+        <button class="chip" data-q="Резидент РФ получил дивиденды по российским акциям 1,5 млн руб. Какая ставка?">дивиденды</button>
+        <button class="chip" data-q="Продал криптовалюту на 3 млн рублей. Какая ставка НДФЛ?">продажа криптовалюты</button>
+        <button class="chip" data-q="Выиграл приз в рекламном розыгрыше магазина на 10 000 рублей. Ставка?">рекламный приз</button>
+      </div>
+      <div class="row">
+        <textarea id="chat-input-rates" rows="2" placeholder="Какая ставка НДФЛ для …? (укажите статус и годовой доход)"></textarea>
+        <button class="primary" id="chat-send-rates">Отправить</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>НДФЛ-помощник · Информация носит справочный характер, не является налоговой консультацией</footer>
+
+<script>
+function tab(name) {
+  document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.getElementById('tab-' + name).classList.add('active');
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => tab(b.dataset.tab));
+
+const AVATAR_BOT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 3 3v2a3 3 0 0 1-3 3h-1v1a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z"/><line x1="9" y1="10" x2="9.01" y2="10"/><line x1="15" y1="10" x2="15.01" y2="10"/><path d="M9.5 15a3.5 3.5 0 0 0 5 0"/></svg>';
+const AVATAR_USER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg>';
+
+function el(tag, cls, html) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html !== undefined) e.innerHTML = html;
+  return e;
+}
+
+const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+function humanDay(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return d + ' ' + MONTHS[m - 1] + ' ' + y;
+}
+
+async function loadNews() {
+  const box = document.getElementById('news-list');
+  box.innerHTML = '';
+  try {
+    const days = await (await fetch('/api/news')).json();
+    if (!days.length) {
+      box.append(el('div', 'card', '<p style="margin:0" class="muted">Новостей пока нет — первая проверка произойдёт сегодня в 21:00.</p>'));
+      return;
+    }
+    for (const d of days) {
+      const head = el('div', 'card day-head');
+      head.append(el('h2', '', '🗓 ' + humanDay(d.day) + ' — обновление новостей (с сайта Консультант+)'));
+      box.append(head);
+
+      if (!d.items.length) {
+        box.append(el('div', 'card', '<p style="margin:0" class="muted">Новостей нет.</p>'));
+        continue;
+      }
+      for (const n of d.items) {
+        const c = el('div', 'card news-item');
+        c.append(el('h3', '', '<a href="' + n.link + '" target="_blank" rel="noopener"></a>'));
+        c.querySelector('a').textContent = n.title;
+        // каждая тема — отдельный абзац (блоки разделены пустой строкой)
+        for (const b of String(n.summary).split(/\n\s*\n/).filter(s => s.trim())) {
+          const p = el('p', 'news-summary');
+          p.textContent = b.trim();
+          c.append(p);
+        }
+        box.append(c);
+      }
+    }
+  } catch { box.append(el('div', 'card muted', 'Не удалось загрузить новости.')); }
+}
+
+async function loadTranscriptions() {
+  const ul = document.getElementById('tr-list');
+  ul.innerHTML = '';
+  try {
+    const data = await (await fetch('/api/transcribe')).json();
+    if (!data.length) { ul.append(el('li', 'muted', 'Нет обработанных файлов.')); return; }
+    for (const t of data) {
+      const li = el('li');
+      li.append(el('span', '', t.filename));
+      li.append(el('span', 'status-pill', t.status));
+      ul.append(li);
+    }
+  } catch { ul.append(el('li', 'muted', 'Не удалось загрузить статусы.')); }
+}
+
+// два независимых чат-виджета: бот 1 (ст. 217, локальный) и бот 2 (ставки, шлюз)
+function initChat(cfg) {
+  const log = document.getElementById(cfg.logId);
+  const input = document.getElementById(cfg.inputId);
+  const send = document.getElementById(cfg.btnId);
+
+  function addMsg(role, text) {
+    const row = el('div', 'msgrow ' + role);
+    row.append(el('div', 'avatar ' + role, role === 'bot' ? AVATAR_BOT : AVATAR_USER));
+    row.append(el('div', 'msg', text));
+    log.append(row);
+    log.scrollTop = log.scrollHeight;
+  }
+  addMsg('bot', cfg.greeting);
+
+  // подсказки-примеры: клик подставляет вопрос и сразу отправляет
+  document.querySelectorAll('[data-examples="' + cfg.bot + '"] .chip').forEach(b => {
+    b.onclick = () => { input.value = b.dataset.q; send.onclick(); };
+  });
+
+  send.onclick = async () => {
+    const q = input.value.trim();
+    if (!q) return;
+    addMsg('user', q); input.value = ''; send.disabled = true;
+    try {
+      const r = await fetch('/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message: q, bot: cfg.bot})});
+      const data = await r.json();
+      addMsg('bot', data.answer || data.detail || 'Пустой ответ.');
+    } catch { addMsg('bot', 'Ошибка соединения с сервером.'); }
+    send.disabled = false; input.focus();
+  };
+
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send.onclick(); } });
+}
+
+initChat({
+  bot: '217', logId: 'chat-log-217', inputId: 'chat-input-217', btnId: 'chat-send-217',
+  greeting: 'Здравствуйте! 👋 Опишите доход — проверю по перечням статьи 217 НК РФ, облагается ли он НДФЛ.\n\nНашёл ваш доход в списках — он не облагается; не нашёл — статья 217 проанализирована, дохода в списках нет, значит он облагается НДФЛ, а ставку определит следующий чат-бот.'
+});
+initChat({
+  bot: 'rates', logId: 'chat-log-rates', inputId: 'chat-input-rates', btnId: 'chat-send-rates',
+  greeting: 'Здравствуйте! 👋 Определю ставку НДФЛ по ст. 210 и 224 НК РФ.\n\nНазовите доход, ваш налоговый статус (резидент РФ / нерезидент) и годовой доход в своей категории — если параметров не хватит, назову базовую ставку резидента с оговоркой и уточню недостающее.'
+});
+
+loadNews(); loadTranscriptions();
+setInterval(() => { if (document.getElementById('tab-transcribe').classList.contains('active')) loadTranscriptions(); }, 10000);
+</script>
+</body>
+</html>

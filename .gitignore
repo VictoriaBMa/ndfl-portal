@@ -1,0 +1,20 @@
+.env
+__pycache__/
+*.pyc
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+data/transcripts/*
+!data/transcripts/.gitkeep
+inbox/*
+!inbox/.gitkeep
+archive/*
+!archive/.gitkeep
+.venv/
+venv/
+
+# артефакты сборки и случайные файлы
+*.zip
+/i.webp
+/i (1).webp
